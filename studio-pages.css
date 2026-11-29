@@ -355,16 +355,6 @@
   color:#f4eadc;
   background:#050605;
 }
-.studio-story--rooms::before{
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:0;
-  background:var(--tex-foam) center/var(--panel-texture-size-foam) repeat;
-  opacity:var(--panel-texture-opacity-foam);
-  mix-blend-mode:screen;
-  pointer-events:none;
-}
 .studio-story--rooms>*{
   position:relative;
   z-index:1;
