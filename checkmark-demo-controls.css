@@ -1,0 +1,184 @@
+/* Leave room under the fixed site header so scrollIntoView and "open the
+   track list" never tuck the top of the console underneath it. */
+#demoVideoConsole {
+  scroll-margin-top: var(--demo-console-clearance, 104px);
+}
+
+/* Checkmark Audio — full-song controls in the homepage "Sound demo" console:
+   scrubber row and drop-down track list (checkmark-demo-controls.js).
+   Same black-and-gold console language; the animated logo screen is untouched. */
+
+.demo-timeline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 22px 12px;
+}
+
+.demo-time {
+  min-width: 34px;
+  color: #cbb592;
+  font: 700 .74rem/1 "Barlow Condensed", sans-serif;
+  letter-spacing: .1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-time[data-demo-time="total"] { text-align: right; color: #8f8270; }
+
+.demo-scrub {
+  position: relative;
+  height: 28px;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.demo-scrub:focus-visible { outline: none; }
+
+.demo-scrub__rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(200, 149, 78, .24);
+  transition: height .15s ease, margin-top .15s ease;
+}
+
+.demo-scrub__rail i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #c8954e, #f1dab8);
+  transform: scaleX(var(--scrub, 0));
+  transform-origin: left center;
+}
+
+.demo-scrub__thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--scrub, 0) * 100%);
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #f1dab8;
+  box-shadow: 0 0 0 2px #0b0a09, 0 1px 5px rgba(0, 0, 0, .8);
+  pointer-events: none;
+  transition: transform .15s ease;
+}
+
+.demo-scrub:hover .demo-scrub__rail,
+.demo-scrub.is-dragging .demo-scrub__rail { height: 5px; margin-top: -2.5px; }
+.demo-scrub:hover .demo-scrub__thumb,
+.demo-scrub.is-dragging .demo-scrub__thumb { transform: scale(1.15); }
+.demo-scrub:focus-visible .demo-scrub__thumb { box-shadow: 0 0 0 2px #0b0a09, 0 0 0 4px #e6cba1; }
+
+/* The "Track 03 / 17" label between the arrows opens the list. */
+body :is(.demo-reel-section,.demo-player-section) .video-console-cues button.demo-cue-status {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transform: none;
+}
+
+body :is(.demo-reel-section,.demo-player-section) .video-console-cues button.demo-cue-status:is(:hover,:focus-visible) {
+  background: rgba(200, 149, 78, .12) !important;
+  color: inherit;
+  outline: none;
+}
+
+body :is(.demo-reel-section,.demo-player-section) .video-console-cues button.demo-cue-status small {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.demo-cue-status__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: #cbab7d;
+  font: 700 .62rem/1 "Barlow Condensed", sans-serif;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.demo-cue-status__more svg { width: 11px; height: 11px; transition: transform .2s ease; }
+.is-tracklist-open .demo-cue-status__more svg { transform: rotate(180deg); }
+
+.demo-tracklist {
+  --demo-track-row: 52px;
+  position: relative;
+  border-top: 1px solid rgba(200, 149, 78, .4);
+  background: linear-gradient(180deg, #0c0c0b, #070706);
+}
+
+.demo-tracklist[hidden] { display: none; }
+
+/* About seven song rows tall; the rest of the playlist scrolls inside. */
+.demo-tracklist .reel-tracklist {
+  max-height: calc(var(--demo-track-row) * 7);
+  padding: 4px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(200, 149, 78, .5) transparent;
+}
+
+/* Gold fade so it is obvious there are more songs above or below. */
+.demo-tracklist::before,
+.demo-tracklist::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 28px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 1;
+  transition: opacity .15s ease;
+}
+.demo-tracklist::before {
+  top: 0;
+  background: linear-gradient(180deg, #0c0c0b 10%, rgba(12, 12, 11, 0));
+}
+.demo-tracklist::after {
+  bottom: 0;
+  background: linear-gradient(180deg, rgba(7, 7, 6, 0), #070706 85%);
+}
+.demo-tracklist.has-more-above::before,
+.demo-tracklist.has-more-below::after { opacity: 1; }
+
+@media (max-width: 620px) {
+  .demo-timeline { gap: 9px; padding: 0 12px 10px; }
+  .demo-time { min-width: 30px; font-size: .7rem; }
+  .demo-scrub { height: 34px; }
+  .demo-scrub__thumb { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+  .demo-tracklist .reel-tracklist { padding: 4px 6px; }
+  .demo-cue-status__more { font-size: .58rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-scrub__rail, .demo-scrub__thumb, .demo-cue-status__more svg, .demo-tracklist::before, .demo-tracklist::after { transition: none; }
+}

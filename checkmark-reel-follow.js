@@ -23,10 +23,10 @@
   const KEY = 'checkmark-reel';
   const MAX_AGE = 3 * 60 * 60 * 1000;
   // Same cache strings as index.html, so inner pages reuse the cached files.
-  const DOCK_CSS = 'checkmark-reel-dock.css?v=20261014-marquee';
-  const DOCK_JS = 'checkmark-reel-dock.js?v=20261014-marquee';
+  const DOCK_CSS = 'checkmark-reel-dock.css?v=20261204-order';
+  const DOCK_JS = 'checkmark-reel-dock.js?v=20261205-clean';
   const CONTINUE_JS = 'checkmark-reel-continue.js?v=20261010-continuous';
-  const PLAYLIST_JS = 'checkmark-demo-playlist.js?v=20261028-order2';
+  const PLAYLIST_JS = 'checkmark-demo-playlist.js?v=20261205-boom';
   const HOME_PLAYER = 'index.html#demoVideoConsole';
 
   const store = {
@@ -140,7 +140,12 @@
     audio.preload = 'none';
     const savedVolume = Number.parseFloat(localStorage.getItem('checkmark-demo-reel-volume'));
     audio.volume = Number.isFinite(savedVolume) ? Math.max(0, Math.min(1, savedVolume)) : 0.75;
-    let index = 0, generation = 0;
+    let index = 0, generation = 0, pendingSeek = null;
+    audio.addEventListener('loadedmetadata', () => {
+      if (pendingSeek == null) return;
+      const t = pendingSeek; pendingSeek = null;
+      try { audio.currentTime = Math.min(t, (audio.duration || t) - 0.25); } catch (e) {}
+    });
     const label = i => { const t = tracks[i == null ? index : i]; return t.artist ? `${t.title} — ${t.artist}` : t.title; };
     // Crossfade, same idea as the home console: the outgoing clip finishes on a
     // detached tail element while `audio` moves on to the next song. Uses
@@ -213,6 +218,7 @@
     };
     const load = (i, andPlay, crossfading) => {
       pause(crossfading);
+      pendingSeek = null;
       index = ((i % tracks.length) + tracks.length) % tracks.length;
       if (audio.hasAttribute('src')) { audio.removeAttribute('src'); audio.load(); }
       document.dispatchEvent(new CustomEvent('checkmark:demo-track', { detail: { index, track: tracks[index], label: label(index) } }));
@@ -224,15 +230,33 @@
     document.addEventListener('play', yieldTo, true);
     document.addEventListener('volumechange', yieldTo, true);
     audio.addEventListener('ended', () => { if (!xfading) load(index + 1, true); });
-    return {
+    const reel = {
       audio, tracks, stage: null, playButton: null, resumed: true,
       get index() { return index; },
       label, play, pause: () => pause(),
       toggle: () => (audio.paused ? play() : pause()),
       load,
       step: delta => load(index + delta, !audio.paused),
+      select: i => load(i, true),
+      duration: i => {
+        const k = i == null ? index : i;
+        if (k === index && Number.isFinite(audio.duration) && audio.duration > 0) return audio.duration;
+        if (k === index && reel.restingDuration) return reel.restingDuration;
+        return Number(tracks[k] && tracks[k].duration) || 0;
+      },
+      position: () => (pendingSeek != null ? pendingSeek : reel.pendingTime != null ? reel.pendingTime : audio.currentTime || 0),
+      seek: t => {
+        const d = reel.duration();
+        if (!(d > 0)) return;
+        t = Math.max(0, Math.min(d - 0.25, Number(t) || 0));
+        if (reel.pendingTime != null) { reel.pendingTime = t; reel.restingProgress = t / d; }
+        if (audio.getAttribute('src') && audio.readyState >= 1) { pendingSeek = null; audio.currentTime = t; }
+        else pendingSeek = t;
+        document.dispatchEvent(new CustomEvent('checkmark:demo-seek', { detail: { time: t } }));
+      },
       expand: () => { location.href = HOME_PLAYER; }
     };
+    return reel;
   }
 
   const ready = window.CHECKMARK_DEMO_TRACKS ? Promise.resolve() : loadScript(PLAYLIST_JS);

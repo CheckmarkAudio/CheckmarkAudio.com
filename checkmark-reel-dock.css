@@ -170,25 +170,174 @@
   border-radius: 0 9px 9px 0 !important;
 }
 
-.reel-dock__progress {
+/* Scrubber: a slim line along the bottom edge with a tall invisible hit area,
+   so a click, drag or thumb anywhere on it jumps through the song. */
+.reel-dock__scrub {
   position: absolute;
   left: 14px;
   right: 14px;
-  bottom: 6px;
+  bottom: -5px;
+  height: 20px;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.reel-dock__rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
   height: 2px;
   overflow: hidden;
   border-radius: 2px;
-  background: rgba(200, 149, 78, .22);
+  background: rgba(200, 149, 78, .24);
+  transition: height .15s ease;
 }
 
-.reel-dock__progress i {
+.reel-dock__rail i {
   display: block;
   width: 100%;
   height: 100%;
   background: linear-gradient(90deg, #c8954e, #f1dab8);
-  transform: scaleX(var(--reel-progress, 0));
+  transform: scaleX(var(--scrub, 0));
   transform-origin: left center;
 }
+
+.reel-dock__thumb {
+  position: absolute;
+  bottom: 6px;
+  left: calc(var(--scrub, 0) * 100%);
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: #f1dab8;
+  box-shadow: 0 0 0 2px #0b0a09, 0 1px 4px rgba(0, 0, 0, .7);
+  opacity: 0;
+  transition: opacity .15s ease;
+  pointer-events: none;
+}
+
+.reel-dock__scrub:hover .reel-dock__rail,
+.reel-dock__scrub:focus-visible .reel-dock__rail,
+.reel-dock__scrub.is-dragging .reel-dock__rail { height: 4px; bottom: 9px; }
+
+.reel-dock__scrub:hover .reel-dock__thumb,
+.reel-dock__scrub:focus-visible .reel-dock__thumb,
+.reel-dock__scrub.is-dragging .reel-dock__thumb { opacity: 1; }
+
+.reel-dock__scrub:focus-visible { outline: none; }
+.reel-dock__scrub:focus-visible .reel-dock__thumb { box-shadow: 0 0 0 2px #0b0a09, 0 0 0 4px var(--dock-gold); }
+
+/* Touch screens: the thumb always shows, so it reads as draggable. */
+@media (hover: none) {
+  .reel-dock__thumb { opacity: 1; width: 9px; height: 9px; margin-left: -4.5px; bottom: 6.5px; }
+}
+
+/* Time sits at the right of the kicker; the title is not a control. */
+.reel-dock__kicker {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.reel-dock__time {
+  margin-left: auto;
+  padding-left: 8px;
+  color: #9c8f7c;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .06em;
+}
+
+/* Shared track-list rows (used by the home console list). */
+.reel-tracklist {
+  position: relative;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(200, 149, 78, .5) transparent;
+}
+
+.reel-tracklist li { margin: 0; padding: 0; }
+
+.reel-tracklist .reel-tracklist__item {
+  display: grid !important;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  place-items: initial;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px !important;
+  border: 0 !important;
+  border-radius: 8px;
+  background: none;
+  color: #e6cba1;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .15s ease;
+}
+
+.reel-tracklist .reel-tracklist__item:hover,
+.reel-tracklist .reel-tracklist__item:focus-visible {
+  outline: none;
+  background: rgba(200, 149, 78, .14);
+}
+
+.reel-tracklist__num {
+  align-self: center;
+  color: #8f8270;
+  font: 700 .72rem/1 "Barlow Condensed", sans-serif;
+  letter-spacing: .1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.reel-tracklist__name { display: grid; min-width: 0; gap: 1px; }
+
+.reel-tracklist__name b,
+.reel-tracklist__name small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reel-tracklist__name b { color: #ecd7b4; font-size: .88rem; font-weight: 600; line-height: 1.3; }
+.reel-tracklist__name small { color: #8f8270; font-size: .72rem; line-height: 1.25; }
+.reel-tracklist__name small:empty { display: none; }
+
+.reel-tracklist__len {
+  color: #8f8270;
+  font-size: .74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.reel-tracklist .is-current { background: rgba(200, 149, 78, .18); }
+.reel-tracklist .is-current .reel-tracklist__num { color: transparent; position: relative; }
+.reel-tracklist .is-current .reel-tracklist__num::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  border-left: 8px solid #e6cba1;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  transform: translateY(-50%);
+}
+.reel-tracklist .is-playing .reel-tracklist__num::before {
+  left: 1px;
+  width: 3px;
+  height: 10px;
+  border: 0;
+  background: #e6cba1;
+  box-shadow: 5px 0 0 #e6cba1;
+}
+.reel-tracklist .is-current b { color: #fff3dd; }
 
 /* Phones: smaller, still bottom-left; previous-track is dropped to save room. */
 @media (max-width: 560px) {
@@ -207,6 +356,7 @@
   .reel-dock__play .reel-dock__glyph svg { width: 19px; height: 19px; }
   .reel-dock__title { font-size: .82rem; }
   .reel-dock__kicker { font-size: .62rem; }
+  .reel-dock__label { display: none; }
   .reel-dock [data-reel-dock="prev"] { display: none; }
   .reel-dock__controls button { width: 34px; height: 40px; }
 }

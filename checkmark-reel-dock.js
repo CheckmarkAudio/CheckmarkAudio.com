@@ -9,6 +9,131 @@
 // measures that page (booking buttons, footer) instead of the one underneath.
 (() => {
   'use strict';
+  // ---- Shared pieces for the full-song reel: scrubber + track list ---------
+  // bindScrub is used by this mini player and the home console;
+  // buildTrackList is used only by the home console (checkmark-demo-controls.js).
+  const clock = t => {
+    t = Math.max(0, Math.floor(Number(t) || 0));
+    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  };
+  // Click, drag, or touch anywhere on `el` to seek. While dragging the bar and
+  // time preview follow the finger; the jump happens on release (no stutter).
+  function bindScrub(el, reel, onPaint) {
+    const { audio } = reel;
+    let dragFrac = null;
+    const frac = () => {
+      const d = reel.duration ? reel.duration() : audio.duration;
+      if (!(d > 0)) return 0;
+      const pos = reel.position ? reel.position() : audio.currentTime;
+      return Math.max(0, Math.min(1, pos / d));
+    };
+    const paint = () => {
+      const d = reel.duration ? reel.duration() : 0;
+      const f = dragFrac != null ? dragFrac : frac();
+      el.style.setProperty('--scrub', f.toFixed(4));
+      const now = f * d;
+      el.setAttribute('aria-valuemax', String(Math.round(d)));
+      el.setAttribute('aria-valuenow', String(Math.round(now)));
+      el.setAttribute('aria-valuetext', `${clock(now)} of ${clock(d)}`);
+      el.classList.toggle('is-dragging', dragFrac != null);
+      if (onPaint) onPaint(now, d);
+    };
+    const fracAt = x => {
+      const r = el.getBoundingClientRect();
+      return r.width ? Math.max(0, Math.min(1, (x - r.left) / r.width)) : 0;
+    };
+    const commit = f => { const d = reel.duration(); if (d > 0) reel.seek(f * d); };
+    el.addEventListener('pointerdown', event => {
+      if (event.button > 0) return;
+      event.preventDefault();
+      try { el.setPointerCapture(event.pointerId); } catch (e) {}
+      dragFrac = fracAt(event.clientX);
+      paint();
+    });
+    el.addEventListener('pointermove', event => {
+      if (dragFrac == null) return;
+      dragFrac = fracAt(event.clientX);
+      paint();
+    });
+    const end = (event, keep) => {
+      if (dragFrac == null) return;
+      const f = dragFrac;
+      dragFrac = null;
+      if (keep) commit(f);
+      paint();
+    };
+    el.addEventListener('pointerup', event => end(event, true));
+    el.addEventListener('pointercancel', event => end(event, false));
+    el.addEventListener('lostpointercapture', event => end(event, true));
+    el.addEventListener('keydown', event => {
+      const d = reel.duration();
+      if (!(d > 0)) return;
+      const pos = reel.position();
+      const jumps = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 30, PageDown: -30 };
+      let to = null;
+      if (event.key in jumps) to = pos + jumps[event.key];
+      else if (event.key === 'Home') to = 0;
+      else if (event.key === 'End') to = d - 1;
+      if (to == null) return;
+      event.preventDefault();
+      event.stopPropagation();
+      reel.seek(to);
+    });
+    ['timeupdate', 'durationchange', 'loadedmetadata', 'emptied', 'seeked'].forEach(type => audio.addEventListener(type, paint));
+    document.addEventListener('checkmark:demo-track', () => requestAnimationFrame(paint));
+    document.addEventListener('checkmark:demo-seek', paint);
+    paint();
+    return { paint };
+  }
+  // Every song as a row: number, title — artist, length. Tap a row to play it.
+  function buildTrackList(list, reel, onPick) {
+    const { tracks, audio } = reel;
+    list.setAttribute('role', 'list');
+    list.innerHTML = '';
+    tracks.forEach((track, i) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'reel-tracklist__item';
+      btn.dataset.index = String(i);
+      btn.innerHTML = '<span class="reel-tracklist__num"></span><span class="reel-tracklist__name"><b></b><small></small></span><span class="reel-tracklist__len"></span>';
+      btn.querySelector('.reel-tracklist__num').textContent = String(i + 1).padStart(2, '0');
+      btn.querySelector('b').textContent = track.title;
+      btn.querySelector('small').textContent = [track.artist, track.clip ? 'Clip' : ''].filter(Boolean).join(' · ');
+      btn.querySelector('.reel-tracklist__len').textContent = track.duration ? clock(track.duration) : '';
+      btn.addEventListener('click', () => {
+        if (i === reel.index && !audio.paused) { if (onPick) onPick(i); return; }
+        reel.select ? reel.select(i) : reel.load(i, true);
+        if (onPick) onPick(i);
+      });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+    const mark = () => {
+      list.querySelectorAll('.reel-tracklist__item').forEach(btn => {
+        const current = Number(btn.dataset.index) === reel.index;
+        btn.classList.toggle('is-current', current);
+        btn.classList.toggle('is-playing', current && !audio.paused);
+        if (current) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
+      });
+    };
+    document.addEventListener('checkmark:demo-track', mark);
+    audio.addEventListener('play', mark);
+    audio.addEventListener('pause', mark);
+    mark();
+    return {
+      mark,
+      reveal: () => {
+        const cur = list.querySelector('.is-current');
+        if (cur && list.scrollHeight > list.clientHeight) list.scrollTop = Math.max(0, cur.offsetTop - list.clientHeight / 2 + cur.offsetHeight / 2);
+      }
+    };
+  }
+  window.CheckmarkReelUI = { clock, bindScrub, buildTrackList };
+})();
+
+(() => {
+  'use strict';
   if (window.top !== window) return; // a page shown inside the continue frame: the outer page owns the dock
   const LOGO = 'MEDIA/IMAGES/checkmark-audio-logo-official-gold-gradient-transparent-384.png';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -33,7 +158,7 @@
         <span class="reel-dock__glyph">${ICONS.play}${ICONS.pause}</span>
       </button>
       <div class="reel-dock__meta">
-        <span class="reel-dock__kicker">Sound demo · <span data-reel-dock="count"></span></span>
+        <span class="reel-dock__kicker"><span class="reel-dock__label">Sound demo · </span><span data-reel-dock="count"></span><span class="reel-dock__time" data-reel-dock="time"></span></span>
         <span class="reel-dock__title" data-reel-dock="title" aria-live="polite"></span>
         <span class="reel-dock__hint" data-reel-dock="hint"></span>
       </div>
@@ -43,7 +168,7 @@
         <button type="button" data-reel-dock="expand" aria-label="Back to the full sound demo player">${ICONS.expand}</button>
         <button type="button" class="reel-dock__close" data-reel-dock="close" aria-label="Close the mini player and stop the sound demo">${ICONS.close}</button>
       </div>
-      <span class="reel-dock__progress" aria-hidden="true"><i></i></span>`;
+      <div class="reel-dock__scrub" data-reel-dock="scrub" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><span class="reel-dock__rail"><i></i></span><span class="reel-dock__thumb"></span></div>`;
     document.body.appendChild(dock);
     const part = name => dock.querySelector(`[data-reel-dock="${name}"]`);
     return { dock, part };
@@ -204,11 +329,11 @@
       dock.classList.toggle('is-playing', playing);
       playBtn.setAttribute('aria-label', playing ? 'Pause the sound demo' : 'Play the sound demo');
     };
-    const paintProgress = () => {
-      const d = audio.duration;
-      const p = Number.isFinite(d) && d > 0 ? Math.min(1, audio.currentTime / d) : reel.restingProgress || 0;
-      dock.style.setProperty('--reel-progress', p.toFixed(4));
-    };
+    // Scrubber along the bottom edge; time shows in the top line.
+    const scrub = window.CheckmarkReelUI.bindScrub(part('scrub'), reel, (now, d) => {
+      part('time').textContent = d > 0 ? `${window.CheckmarkReelUI.clock(now)} / ${window.CheckmarkReelUI.clock(d)}` : '';
+    });
+    const paintProgress = () => scrub.paint();
     const wanted = () => started && !dismissed && (!!view || !consoleOnScreen);
     const update = () => {
       const want = wanted();

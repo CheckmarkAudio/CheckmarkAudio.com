@@ -21,6 +21,9 @@
 
   // ---- Track handling -------------------------------------------------
   let trackIndex = 0, playbackGeneration = 0;
+  // A spot picked on the scrubber before the song has loaded (preload is
+  // "none", so nothing is fetched until play); applied once it can seek.
+  let pendingSeek = null;
   let retryPlayback = null;
   const trackLabel = track => track.artist ? `${track.title} — ${track.artist}` : track.title;
   function stopPlayback(keepTail) {
@@ -33,12 +36,13 @@
   const showTrack = () => {
     const b = cueStatus && cueStatus.querySelector('b');
     const small = cueStatus && cueStatus.querySelector('small');
-    if (b) b.textContent = `Track ${String(trackIndex + 1).padStart(2, '0')}`;
+    if (b) b.textContent = `Track ${String(trackIndex + 1).padStart(2, '0')} / ${String(tracks.length).padStart(2, '0')}`;
     if (small) small.textContent = trackLabel(tracks[trackIndex]);
     document.dispatchEvent(new CustomEvent('checkmark:demo-track', { detail: { index: trackIndex, track: tracks[trackIndex], label: trackLabel(tracks[trackIndex]) } }));
   };
   const loadTrack = (index, andPlay, crossfading) => {
     stopPlayback(crossfading);
+    pendingSeek = null;
     trackIndex = ((index % tracks.length) + tracks.length) % tracks.length;
     audio.src = tracks[trackIndex].src;
     audio.load();
@@ -193,8 +197,40 @@
       trackIndex = ((index % tracks.length) + tracks.length) % tracks.length;
       showTrack();
     },
-    step: delta => loadTrack(trackIndex + delta, !audio.paused)
+    step: delta => loadTrack(trackIndex + delta, !audio.paused),
+    // Jump straight to any song and play it (track list, "click a song").
+    select: index => loadTrack(index, true),
+    // Full song length, known before download from the playlist entry.
+    duration: index => {
+      const i = index == null ? trackIndex : index;
+      if (i === trackIndex && Number.isFinite(audio.duration) && audio.duration > 0) return audio.duration;
+      if (i === trackIndex && window.CheckmarkDemoReel && window.CheckmarkDemoReel.restingDuration) return window.CheckmarkDemoReel.restingDuration;
+      return Number(tracks[i] && tracks[i].duration) || 0;
+    },
+    // Where the song is (or will start from, if not loaded yet).
+    position: () => {
+      const reel = window.CheckmarkDemoReel;
+      if (pendingSeek != null) return pendingSeek;
+      if (reel && reel.pendingTime != null) return reel.pendingTime;
+      return audio.currentTime || 0;
+    },
+    seek: t => {
+      const reel = window.CheckmarkDemoReel;
+      const d = reel.duration();
+      if (!(d > 0)) return;
+      t = Math.max(0, Math.min(d - 0.25, Number(t) || 0));
+      // A spot carried over from another page (checkmark-reel-follow.js) is replaced.
+      if (reel.pendingTime != null) { reel.pendingTime = t; reel.restingProgress = t / d; }
+      if (audio.getAttribute('src') && audio.readyState >= 1) { pendingSeek = null; audio.currentTime = t; }
+      else pendingSeek = t;
+      document.dispatchEvent(new CustomEvent('checkmark:demo-seek', { detail: { time: t } }));
+    }
   };
+  audio.addEventListener('loadedmetadata', () => {
+    if (pendingSeek == null) return;
+    const t = pendingSeek; pendingSeek = null;
+    try { audio.currentTime = Math.min(t, (audio.duration || t) - 0.25); } catch (e) {}
+  });
   document.dispatchEvent(new CustomEvent('checkmark:demo-reel-ready'));
   document.addEventListener('checkmark:playback-request', event => {
     if (event.detail !== audio) stopPlayback();
