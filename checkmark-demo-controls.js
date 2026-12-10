@@ -141,6 +141,16 @@
       }
     }
     status.addEventListener('click', () => setOpen(panel.hidden));
+    // Open the song list by default on page load. Tapping the Track button
+    // (or picking a song) still closes it. Do not scroll the page on load.
+    panel.hidden = false;
+    consoleEl.classList.add('is-tracklist-open');
+    status.setAttribute('aria-expanded', 'true');
+    list.mark();
+    sizeList();
+    list.reveal();
+    paintFades();
+    requestAnimationFrame(() => { sizeList(); list.reveal(); paintFades(); });
     panel.addEventListener('keydown', event => {
       if (event.key === 'Escape') { event.preventDefault(); setOpen(false); status.focus(); }
     });

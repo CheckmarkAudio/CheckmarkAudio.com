@@ -26,7 +26,7 @@
   const DOCK_CSS = 'checkmark-reel-dock.css?v=20261204-order';
   const DOCK_JS = 'checkmark-reel-dock.js?v=20261205-clean';
   const CONTINUE_JS = 'checkmark-reel-continue.js?v=20261010-continuous';
-  const PLAYLIST_JS = 'checkmark-demo-playlist.js?v=20261205-boom';
+  const PLAYLIST_JS = 'checkmark-demo-playlist.js?v=20261209-sound';
   const HOME_PLAYER = 'index.html#demoVideoConsole';
 
   const store = {
