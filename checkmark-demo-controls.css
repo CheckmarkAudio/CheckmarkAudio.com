@@ -275,67 +275,112 @@ body :is(.demo-reel-section,.demo-player-section) .video-console-cues button.dem
   line-height: 18px;
 }
 
-/* ---- Play / Pause button (gold, always visible, left of the scrubber) ---- */
+/* ---- Play / Pause key: dark anodized console hardware, left of the scrubber ---- */
 .demo-timeline.has-play-toggle { grid-template-columns: auto 42px minmax(0, 1fr) 42px; }
+
 body :is(.demo-reel-section,.demo-player-section) button.demo-play-toggle {
+  --key-gold: #e6cba1;
+  position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 112px;
-  min-width: 112px;
+  justify-content: flex-start;
+  gap: 9px;
+  width: 132px;
+  min-width: 132px;
   height: 46px;
-  padding: 0 14px 0 11px;
-  border: 1px solid #f6e3bf !important;
-  border-radius: 999px !important;
-  background: linear-gradient(180deg, #f3dcae 0%, #dcb97f 48%, #c8954e 100%) !important;
-  color: #120d06 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 250, 235, .85), inset 0 -2px 0 rgba(90, 60, 20, .35), 0 2px 0 #000a, 0 0 16px rgba(220, 185, 127, .28) !important;
-  font: 700 .92rem/1 "Barlow Condensed", sans-serif;
-  letter-spacing: .16em;
+  padding: 0 12px 0 11px;
+  border: 1px solid #c9ac7d !important;
+  border-radius: 5px !important;
+  /* machined dark metal, same family as the ← / → keys */
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 240, 210, .025) 0 1px, transparent 1px 3px),
+    linear-gradient(165deg, #3d3a30 0%, #22221b 45%, #13140f 100%) !important;
+  color: var(--key-gold) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 207, .22),
+    inset 0 -1px 0 rgba(0, 0, 0, .7),
+    inset 0 0 0 1px rgba(0, 0, 0, .35),
+    0 2px 0 #000a !important;
+  font: 600 .8rem/1 ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  letter-spacing: .18em;
   text-transform: uppercase;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: filter .15s ease, box-shadow .15s ease;
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
 }
 body :is(.demo-reel-section,.demo-player-section) button.demo-play-toggle:is(:hover,:focus-visible) {
-  filter: brightness(1.08);
-  background: linear-gradient(180deg, #fbebcb 0%, #e6c68e 48%, #d3a258 100%) !important;
-  color: #120d06 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 250, 235, .9), inset 0 -2px 0 rgba(90, 60, 20, .35), 0 2px 0 #000a, 0 0 22px rgba(240, 205, 140, .5) !important;
+  border-color: #f1dab8 !important;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 240, 210, .035) 0 1px, transparent 1px 3px),
+    linear-gradient(165deg, #4a463a 0%, #2a2a22 45%, #171811 100%) !important;
+  color: #f6e3bf !important;
 }
 body :is(.demo-reel-section,.demo-player-section) button.demo-play-toggle:focus-visible {
-  outline: 2px solid #f6e3bf;
+  outline: 2px solid #f1dab8;
   outline-offset: 3px;
 }
 body :is(.demo-reel-section,.demo-player-section) button.demo-play-toggle:active {
-  transform: translateY(1px);
-  box-shadow: inset 0 2px 5px rgba(60, 40, 10, .55) !important;
-}
-/* Playing: same gold button, but with a dark ring so the state reads at a glance. */
-body :is(.demo-reel-section,.demo-player-section) button.demo-play-toggle.is-playing {
-  box-shadow: inset 0 1px 0 rgba(255, 250, 235, .85), inset 0 -2px 0 rgba(90, 60, 20, .35), 0 2px 0 #000a, 0 0 0 2px #0b0a09, 0 0 0 3px rgba(230, 201, 151, .7), 0 0 18px rgba(220, 185, 127, .35) !important;
+  transform: none;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .8), inset 0 0 0 1px rgba(0, 0, 0, .4) !important;
 }
 
+/* Playing: key sits pressed in, border goes brighter brass, faint console backlight. */
+body :is(.demo-reel-section,.demo-player-section) button.demo-play-toggle.is-playing {
+  border-color: #f1dab8 !important;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 240, 210, .03) 0 1px, transparent 1px 3px),
+    linear-gradient(165deg, #2a2820 0%, #1a1a14 50%, #0e0f0b 100%) !important;
+  color: #f6e3bf !important;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, .75),
+    inset 0 0 12px rgba(230, 201, 151, .12),
+    0 0 0 1px rgba(230, 201, 151, .35),
+    0 0 14px rgba(230, 201, 151, .22) !important;
+}
+body :is(.demo-reel-section,.demo-player-section) button.demo-play-toggle.is-playing:active {
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, .85), 0 0 0 1px rgba(230, 201, 151, .35) !important;
+}
+
+/* Precision LED pip: outlined and dim when paused, lit warm gold when playing. */
+.demo-play-toggle__led {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid rgba(230, 201, 151, .55);
+  background: rgba(230, 201, 151, .08);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6);
+  transition: background-color .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.demo-play-toggle.is-playing .demo-play-toggle__led {
+  border-color: #ffe7b8;
+  background: #f6cf86;
+  box-shadow: 0 0 0 2px rgba(246, 207, 134, .18), 0 0 8px rgba(246, 200, 120, .95), 0 0 16px rgba(230, 180, 100, .55);
+}
+
+/* Geometric transport icon on a small inset square display. */
 .demo-play-toggle__icon {
   position: relative;
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #120d06;
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(230, 201, 151, .35);
+  border-radius: 3px;
+  background: #0a0a08;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .8);
 }
-.demo-play-toggle__icon svg { grid-area: 1 / 1; width: 15px; height: 15px; fill: #f3dcae; }
+.demo-play-toggle.is-playing .demo-play-toggle__icon { border-color: rgba(241, 218, 184, .7); }
+.demo-play-toggle__icon svg { grid-area: 1 / 1; width: 13px; height: 13px; fill: #f1dab8; }
 .demo-play-toggle__play { margin-left: 1px; }
 .demo-play-toggle__pause { display: none; }
 .demo-play-toggle.is-playing .demo-play-toggle__play { display: none; }
 .demo-play-toggle.is-playing .demo-play-toggle__pause { display: block; }
 
-/* Fixed-width label: PLAY and PAUSE overlap, so the button never changes size. */
-.demo-play-toggle__label { display: grid; justify-items: center; }
-.demo-play-toggle__label span { grid-area: 1 / 1; }
+/* Fixed-width label: PLAY and PAUSE overlap, so the key never changes size. */
+.demo-play-toggle__label { display: grid; justify-items: start; flex: 1 1 auto; }
+.demo-play-toggle__label span { grid-area: 1 / 1; white-space: nowrap; }
 .demo-play-toggle__label [data-demo-play-label="pause"] { visibility: hidden; }
 .demo-play-toggle.is-playing .demo-play-toggle__label [data-demo-play-label="play"] { visibility: hidden; }
 .demo-play-toggle.is-playing .demo-play-toggle__label [data-demo-play-label="pause"] { visibility: visible; }
@@ -363,15 +408,16 @@ body :is(.demo-reel-section,.demo-player-section) button.demo-play-toggle.is-pla
 @media (max-width: 620px) {
   .demo-timeline.has-play-toggle { grid-template-columns: auto 34px minmax(0, 1fr) 34px; gap: 8px; }
   body :is(.demo-reel-section,.demo-player-section) button.demo-play-toggle {
-    width: 96px;
-    min-width: 96px;
+    width: 116px;
+    min-width: 116px;
     height: 44px;
-    gap: 6px;
-    padding: 0 11px 0 8px;
-    font-size: .84rem;
+    gap: 7px;
+    padding: 0 9px 0 8px;
+    font-size: .72rem;
     letter-spacing: .12em;
   }
-  .demo-play-toggle__icon { width: 24px; height: 24px; }
+  .demo-play-toggle__icon { width: 22px; height: 22px; }
+  .demo-play-toggle__icon svg { width: 12px; height: 12px; }
   .demo-timeline { grid-template-columns: 36px minmax(0, 1fr) 36px; gap: 9px; padding: 0 12px 10px; }
   .demo-time { font-size: .7rem; }
   .demo-scrub { height: 34px; }
@@ -386,5 +432,6 @@ body :is(.demo-reel-section,.demo-player-section) button.demo-play-toggle.is-pla
   .demo-scrub__rail, .demo-scrub__thumb, .demo-tracklist::before, .demo-tracklist::after,
   .demo-tracklist .reel-tracklist .reel-tracklist__item { transition: none; }
   .demo-tracklist .is-playing .demo-eq i { animation: none; transform: scaleY(.8); }
-  body :is(.demo-reel-section,.demo-player-section) button.demo-play-toggle { transition: none; }
+  body :is(.demo-reel-section,.demo-player-section) button.demo-play-toggle,
+  .demo-play-toggle__led { transition: none; }
 }

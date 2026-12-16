@@ -51,7 +51,7 @@
     });
 
     // ---- Play / Pause button in the transport row ------------------------
-    // A gold button with the word PLAY / PAUSE, at the left of the scrubber row, just above ←.
+    // A dark hardware key with an LED pip and the word PLAY / PAUSE, at the left of the scrubber row, just above ←.
     // It uses the same toggle as the logo on the screen and follows the real
     // audio state, so it stays right when a song ends, the mini player or the
     // current track-list row is used, or another audio source takes over.
@@ -60,6 +60,7 @@
     playBtn.id = 'demoPlayToggle';
     playBtn.className = 'demo-play-toggle';
     playBtn.innerHTML = `
+      <i class="demo-play-toggle__led" aria-hidden="true"></i>
       <span class="demo-play-toggle__icon" aria-hidden="true">
         <svg class="demo-play-toggle__play" viewBox="0 0 24 24" focusable="false"><path d="M7 4.5v15l12.5-7.5z"/></svg>
         <svg class="demo-play-toggle__pause" viewBox="0 0 24 24" focusable="false"><rect x="5.5" y="4.5" width="4.6" height="15" rx="1"/><rect x="13.9" y="4.5" width="4.6" height="15" rx="1"/></svg>
