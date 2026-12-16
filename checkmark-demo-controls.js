@@ -2,7 +2,7 @@
 //
 // Lays the console out as two panels side by side:
 //   • left: the animated logo screen (unchanged), gain fader, a scrubber with
-//     current time / song length, and the ← Now playing → row;
+//     current time / song length, and the ← Play/Pause · Now playing → row;
 //   • right: the full track list, always visible. It never collapses, never
 //     changes height and never scrolls the page — only the list itself scrolls.
 // On narrow screens the two panels stack and the list keeps a fixed height.
@@ -49,6 +49,38 @@
       now.textContent = UI.clock(t);
       total.textContent = UI.clock(d);
     });
+
+    // ---- Play / Pause button in the transport row ------------------------
+    // A gold button with the word PLAY / PAUSE, at the left of the scrubber row, just above ←.
+    // It uses the same toggle as the logo on the screen and follows the real
+    // audio state, so it stays right when a song ends, the mini player or the
+    // current track-list row is used, or another audio source takes over.
+    const playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.id = 'demoPlayToggle';
+    playBtn.className = 'demo-play-toggle';
+    playBtn.innerHTML = `
+      <span class="demo-play-toggle__icon" aria-hidden="true">
+        <svg class="demo-play-toggle__play" viewBox="0 0 24 24" focusable="false"><path d="M7 4.5v15l12.5-7.5z"/></svg>
+        <svg class="demo-play-toggle__pause" viewBox="0 0 24 24" focusable="false"><rect x="5.5" y="4.5" width="4.6" height="15" rx="1"/><rect x="13.9" y="4.5" width="4.6" height="15" rx="1"/></svg>
+      </span>
+      <span class="demo-play-toggle__label" aria-hidden="true"><span data-demo-play-label="play">Play</span><span data-demo-play-label="pause">Pause</span></span>`;
+    timeline.prepend(playBtn);
+    timeline.classList.add('has-play-toggle');
+    const audioEl = reel.audio;
+    const paintPlay = () => {
+      const playing = !audioEl.paused && !audioEl.ended;
+      playBtn.classList.toggle('is-playing', playing);
+      playBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      playBtn.setAttribute('aria-label', playing ? 'Pause the sound demo' : 'Play the sound demo');
+      playBtn.title = playing ? 'Pause' : 'Play';
+    };
+    playBtn.addEventListener('click', () => {
+      if (audioEl.paused) reel.play(); else reel.pause();
+      paintPlay();
+    });
+    ['play', 'playing', 'pause', 'ended', 'emptied'].forEach(type => audioEl.addEventListener(type, paintPlay));
+    paintPlay();
 
     // ---- Track list (always visible) ---------------------------------------
     const count = reel.tracks.length;
