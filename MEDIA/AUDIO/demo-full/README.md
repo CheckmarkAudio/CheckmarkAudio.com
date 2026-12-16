@@ -3,7 +3,7 @@
 Web copies of the 7 clean songs in `checkmark-demo-playlist.js`, played in
 full on the homepage console and the floating mini player.
 
-* Encoding: 192 kbps CBR MP3, 44.1 kHz stereo, metadata stripped
+* Encoding (original cut): 192 kbps CBR MP3, 44.1 kHz stereo, metadata stripped
   (`ffmpeg -i <master> -map_metadata -1 -ac 2 -ar 44100 -c:a libmp3lame -b:a 192k`).
   Constant bitrate keeps scrubbing/seeking accurate.
 * Made 2026-12-04 from the local-only masters in `MEDIA/AUDIO/` (sha256 of each
@@ -42,3 +42,17 @@ Clean excerpt windows (time in the full song) and encoded lengths:
 | Igneous Rocks | 0:34.2–end (3:44.7) | 3:10.5 |
 | Hyper | 1:38.0–1:54.9 | 0:16.9 |
 | Prolly in the Club | 0:00–0:26.0 | 0:26.0 |
+
+## Loudness (2026-12-16)
+
+Every file in the playlist (the 7 full songs here and the 10 clean clips in
+`../demo-clips/`) is level-matched to **-16 LUFS integrated** with a single
+static linear gain per file — no compression, no limiting — so perceived
+loudness is even from song to song and every master keeps its own dynamics
+(LRA unchanged). -16 LUFS is the loudest target where every song stays at or
+under -1.0 dBTP using gain alone (the quietest master, Solo, is -15.4 LUFS at
+-1.0 dBTP). After matching, all 17 files read -16.0 ±0.02 LUFS with true peaks
+between -6.4 and -1.7 dBTP. Files are 256 kbps CBR MP3, 44.1 kHz stereo.
+
+Re-run after adding or replacing a song (from the repo root):
+`python3 MEDIA/AUDIO/normalize-demo-loudness.py`
